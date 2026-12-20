@@ -8,6 +8,7 @@
 #include "WWWandDataAsset.generated.h"
 
 
+class AWWWand;
 /**
  * 
  */
@@ -17,11 +18,14 @@ class WANDWARPROJECT_API UWWWandDataAsset : public UPrimaryDataAsset
 	GENERATED_BODY()
 	
 public:
+	UFUNCTION(BlueprintCallable, meta=(WorldContext="WorldContextObject"))
+	AWWWand* SpawnWand(UObject* WorldContextObject, const FTransform& SpawnTransform);
+	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Wand")
 	FText DisplayName;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Visual")
-	TObjectPtr<USkeletalMesh> Mesh;
+	TObjectPtr<UStaticMesh> Mesh;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Visual")
 	TObjectPtr<UTexture2D> Icon;
@@ -30,6 +34,6 @@ public:
 	TArray<TSubclassOf<UGameplayAbility>> Abilities;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="GAS")
-	TArray<TSubclassOf<UGameplayEffect>> Effect
+	TArray<TSubclassOf<UGameplayEffect>> Effect;
 	
 };
