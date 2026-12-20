@@ -17,5 +17,5 @@ AWWPlayerState::AWWPlayerState()
 
 UAbilitySystemComponent* AWWPlayerState::GetAbilitySystemComponent() const
 {
-	return AbilitySystemComponent.Get();
+	return AbilitySystemComponent;
 }
