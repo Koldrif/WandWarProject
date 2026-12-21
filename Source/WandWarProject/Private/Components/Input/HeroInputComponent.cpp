@@ -10,7 +10,8 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
-#include "MoverDataModelTypes.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Character.h"
 
 UHeroInputComponent::UHeroInputComponent()
 {
@@ -23,17 +24,24 @@ void UHeroInputComponent::InitializeComponent()
 {
 	Super::InitializeComponent();
 
-	APawn* OwnerPawn = GetOwner<APawn>();
-	if (!ensureMsgf(OwnerPawn, TEXT("UHeroInputComponent must be attached to a Pawn (%s)"), *GetNameSafe(GetOwner())))
+	ACharacter* Character = GetOwner<ACharacter>();
+	if (!ensureMsgf(Character, TEXT("UHeroInputComponent must be attached to an ACharacter (%s)"), *GetNameSafe(GetOwner())))
 	{
 		return;
 	}
 
+	if (UCharacterMovementComponent* Movement = Character->GetCharacterMovement())
+	{
+		Character->bUseControllerRotationYaw = !bOrientToMovement;
+		Movement->bOrientRotationToMovement = bOrientToMovement;
+		Movement->bUseControllerDesiredRotation = false;
+	}
+
 	// Срабатывает и на сервере (Possess/UnPossess), и на клиенте (OnRep_Controller).
-	OwnerPawn->ReceiveControllerChangedDelegate.AddUniqueDynamic(this, &ThisClass::OnOwnerControllerChanged);
+	Character->ReceiveControllerChangedDelegate.AddUniqueDynamic(this, &ThisClass::OnOwnerControllerChanged);
 
 	// На случай, если компонент добавили, когда pawn уже управляется.
-	OnOwnerControllerChanged(OwnerPawn, nullptr, OwnerPawn->GetController());
+	OnOwnerControllerChanged(Character, nullptr, Character->GetController());
 }
 
 void UHeroInputComponent::UninitializeComponent()
@@ -43,6 +51,7 @@ void UHeroInputComponent::UninitializeComponent()
 		OwnerPawn->ReceiveControllerChangedDelegate.RemoveDynamic(this, &ThisClass::OnOwnerControllerChanged);
 	}
 
+	TeardownInput();
 	Super::UninitializeComponent();
 }
 
@@ -93,12 +102,10 @@ void UHeroInputComponent::SetupInput(APlayerController* PC)
 	if (MoveForwardAction)
 	{
 		BoundInputComponent->BindAction(MoveForwardAction, ETriggerEvent::Triggered, this, &ThisClass::OnMoveForward);
-		BoundInputComponent->BindAction(MoveForwardAction, ETriggerEvent::Completed, this, &ThisClass::OnMoveForwardCompleted);
 	}
 	if (MoveRightAction)
 	{
 		BoundInputComponent->BindAction(MoveRightAction, ETriggerEvent::Triggered, this, &ThisClass::OnMoveRight);
-		BoundInputComponent->BindAction(MoveRightAction, ETriggerEvent::Completed, this, &ThisClass::OnMoveRightCompleted);
 	}
 	if (LookAction)
 	{
@@ -108,13 +115,13 @@ void UHeroInputComponent::SetupInput(APlayerController* PC)
 	{
 		BoundInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ThisClass::OnJumpStarted);
 		BoundInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ThisClass::OnJumpCompleted);
+		BoundInputComponent->BindAction(JumpAction, ETriggerEvent::Canceled, this, &ThisClass::OnJumpCompleted);
 	}
 
 	PC->PushInputComponent(BoundInputComponent);
 
 	BoundController = PC;
 	BoundSubsystem = Subsystem;
-	ResetIntents();
 	bInputActive = true;
 
 	if (GEngine)
@@ -152,7 +159,10 @@ void UHeroInputComponent::TeardownInput()
 
 	BoundController.Reset();
 	BoundSubsystem.Reset();
-	ResetIntents(); // иначе зажатая W продолжит «идти» в Mover
+	if (ACharacter* Character = GetOwner<ACharacter>())
+	{
+		Character->StopJumping();
+	}
 	bInputActive = false;
 }
 
@@ -169,38 +179,26 @@ bool UHeroInputComponent::IsMappingContextUsedByCurrentPawn() const
 	return Other && Other->IsInputActive() && Other->GetMappingContext() == defaultMappingContext;
 }
 
-void UHeroInputComponent::ResetIntents()
-{
-	CachedMoveInput = FVector2D::ZeroVector;
-	bJumpHeld = false;
-	bJumpJustPressed = false;
-}
-
-// ---------- Обработчики ввода: только запоминают намерения ----------
-
 void UHeroInputComponent::OnMoveForward(const FInputActionValue& Value)
 {
-	CachedMoveInput.Y = Value.Get<float>(); // берёт X-компоненту: работает и для Axis1D, и для Axis2D
-}
-
-void UHeroInputComponent::OnMoveForwardCompleted(const FInputActionValue& Value)
-{
-	CachedMoveInput.Y = 0.f;
+	if (ACharacter* Character = GetOwner<ACharacter>())
+	{
+		const FRotator YawRotation(0.f, Character->GetControlRotation().Yaw, 0.f);
+		Character->AddMovementInput(YawRotation.Vector(), Value.Get<float>());
+	}
 }
 
 void UHeroInputComponent::OnMoveRight(const FInputActionValue& Value)
 {
-	CachedMoveInput.X = Value.Get<float>();
-}
-
-void UHeroInputComponent::OnMoveRightCompleted(const FInputActionValue& Value)
-{
-	CachedMoveInput.X = 0.f;
+	if (ACharacter* Character = GetOwner<ACharacter>())
+	{
+		const FRotator YawRotation(0.f, Character->GetControlRotation().Yaw, 0.f);
+		Character->AddMovementInput(YawRotation.RotateVector(FVector::RightVector), Value.Get<float>());
+	}
 }
 
 void UHeroInputComponent::OnLook(const FInputActionValue& Value)
 {
-	// Взгляд — это поворот контроллера; в Mover он попадёт как ControlRotation.
 	if (APawn* OwnerPawn = GetOwner<APawn>())
 	{
 		const FVector2D Look = Value.Get<FVector2D>();
@@ -211,42 +209,16 @@ void UHeroInputComponent::OnLook(const FInputActionValue& Value)
 
 void UHeroInputComponent::OnJumpStarted(const FInputActionValue& Value)
 {
-	bJumpHeld = true;
-	bJumpJustPressed = true;
+	if (ACharacter* Character = GetOwner<ACharacter>())
+	{
+		Character->Jump();
+	}
 }
 
 void UHeroInputComponent::OnJumpCompleted(const FInputActionValue& Value)
 {
-	bJumpHeld = false;
-}
-
-// ---------- Mover забирает намерения на тике симуляции ----------
-
-void UHeroInputComponent::ProduceInput_Implementation(int32 SimTimeMs, FMoverInputCmdContext& InputCmdResult)
-{
-	FCharacterDefaultInputs& Inputs = InputCmdResult.InputCollection.FindOrAddMutableDataByType<FCharacterDefaultInputs>();
-
-	const APawn* OwnerPawn = GetOwner<APawn>();
-	if (!bInputActive || !OwnerPawn)
+	if (ACharacter* Character = GetOwner<ACharacter>())
 	{
-		Inputs.SetMoveInput(EMoveInputType::None, FVector::ZeroVector);
-		return;
+		Character->StopJumping();
 	}
-
-	const FRotator ControlRotation = OwnerPawn->GetControlRotation();
-	const FRotator YawRotation(0.f, ControlRotation.Yaw, 0.f); // только yaw: взгляд вниз не замедляет
-	const FVector Forward = YawRotation.RotateVector(FVector::ForwardVector);
-	const FVector Right = YawRotation.RotateVector(FVector::RightVector);
-
-	const FVector MoveIntent =
-		(Forward * CachedMoveInput.Y + Right * CachedMoveInput.X).GetClampedToMaxSize(1.f);
-
-	Inputs.SetMoveInput(EMoveInputType::DirectionalIntent, MoveIntent);
-	Inputs.ControlRotation = ControlRotation;
-	Inputs.OrientationIntent = bOrientToMovement ? MoveIntent.GetSafeNormal() : Forward;
-	Inputs.bIsJumpPressed = bJumpHeld;
-	Inputs.bIsJumpJustPressed = bJumpJustPressed; // CharacterMoverComponent сам прыгнет по этому флагу
-
-	// Защёлку отдали Mover — сбрасываем, чтобы прыжок не сработал дважды.
-	bJumpJustPressed = false;
 }

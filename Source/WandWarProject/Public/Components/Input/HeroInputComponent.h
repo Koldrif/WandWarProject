@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "MoverInputCmdContext.h"
 #include "HeroInputComponent.generated.h"
 
 class UInputAction;
@@ -14,16 +13,9 @@ class UEnhancedInputLocalPlayerSubsystem;
 class APlayerController;
 struct FInputActionValue;
 
-/**
- * Ввод игрока для pawn на Mover.
- *
- * - Самостоятельный: при появлении локального PlayerController сам добавляет свой IMC
- *   и кладёт свой InputComponent в стек ввода контроллера; при уходе контроллера и в EndPlay снимает их.
- * - Обработчики кнопок только запоминают намерения; Mover забирает их в ProduceInput на тике симуляции.
- * - Mover находит этот компонент сам (в своём BeginPlay). Pawn НЕ должен реализовывать IMoverInputProducerInterface.
- */
-UCLASS(ClassGroup = (Input), meta = (BlueprintSpawnableComponent))
-class WANDWARPROJECT_API UHeroInputComponent : public UActorComponent, public IMoverInputProducerInterface
+/** Локальный ввод для ACharacter. Привязки следуют за контроллером игрока. */
+UCLASS(Blueprintable, ClassGroup = (Input), meta = (BlueprintSpawnableComponent))
+class WANDWARPROJECT_API UHeroInputComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
@@ -37,9 +29,6 @@ public:
 	virtual void InitializeComponent() override;
 	virtual void UninitializeComponent() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-
-	// IMoverInputProducerInterface (BlueprintNativeEvent -> переопределяем _Implementation)
-	virtual void ProduceInput_Implementation(int32 SimTimeMs, FMoverInputCmdContext& InputCmdResult) override;
 
 protected:
 	UPROPERTY(BlueprintReadWrite, EditDefaultsOnly, Category = "Input")
@@ -72,12 +61,9 @@ private:
 	void SetupInput(APlayerController* PC);
 	void TeardownInput();
 	bool IsMappingContextUsedByCurrentPawn() const;
-	void ResetIntents();
 
 	void OnMoveForward(const FInputActionValue& Value);
-	void OnMoveForwardCompleted(const FInputActionValue& Value);
 	void OnMoveRight(const FInputActionValue& Value);
-	void OnMoveRightCompleted(const FInputActionValue& Value);
 	void OnLook(const FInputActionValue& Value);
 	void OnJumpStarted(const FInputActionValue& Value);
 	void OnJumpCompleted(const FInputActionValue& Value);
@@ -90,9 +76,4 @@ private:
 	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> BoundSubsystem;
 
 	bool bInputActive = false;
-
-	// Намерения, которые забирает Mover. X — вправо/влево, Y — вперёд/назад.
-	FVector2D CachedMoveInput = FVector2D::ZeroVector;
-	bool bJumpHeld = false;
-	bool bJumpJustPressed = false; // защёлка, сбрасывается в ProduceInput
 };

@@ -19,7 +19,6 @@ public class WandWarProject : ModuleRules
 			"GameplayAbilities", 
 			"GameplayTags",
 			"GameplayTasks",
-			"Mover",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
