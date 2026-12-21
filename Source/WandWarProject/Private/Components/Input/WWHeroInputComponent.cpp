@@ -1,6 +1,6 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-#include "Components/Input/HeroInputComponent.h"
+#include "Components/Input/WWHeroInputComponent.h"
 
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -13,19 +13,19 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Character.h"
 
-UHeroInputComponent::UHeroInputComponent()
+UWWHeroInputComponent::UWWHeroInputComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	bWantsInitializeComponent = true; // без этого InitializeComponent не вызовется
 	SetIsReplicatedByDefault(false);  // ввод только локальный
 }
 
-void UHeroInputComponent::InitializeComponent()
+void UWWHeroInputComponent::InitializeComponent()
 {
 	Super::InitializeComponent();
 
 	ACharacter* Character = GetOwner<ACharacter>();
-	if (!ensureMsgf(Character, TEXT("UHeroInputComponent must be attached to an ACharacter (%s)"), *GetNameSafe(GetOwner())))
+	if (!ensureMsgf(Character, TEXT("UWWHeroInputComponent must be attached to an ACharacter (%s)"), *GetNameSafe(GetOwner())))
 	{
 		return;
 	}
@@ -44,7 +44,7 @@ void UHeroInputComponent::InitializeComponent()
 	OnOwnerControllerChanged(Character, nullptr, Character->GetController());
 }
 
-void UHeroInputComponent::UninitializeComponent()
+void UWWHeroInputComponent::UninitializeComponent()
 {
 	if (APawn* OwnerPawn = GetOwner<APawn>())
 	{
@@ -55,13 +55,13 @@ void UHeroInputComponent::UninitializeComponent()
 	Super::UninitializeComponent();
 }
 
-void UHeroInputComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+void UWWHeroInputComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	TeardownInput(); // pawn уничтожили, пока им управляли
 	Super::EndPlay(EndPlayReason);
 }
 
-void UHeroInputComponent::OnOwnerControllerChanged(APawn* Pawn, AController* OldController, AController* NewController)
+void UWWHeroInputComponent::OnOwnerControllerChanged(APawn* Pawn, AController* OldController, AController* NewController)
 {
 	APlayerController* NewPC = Cast<APlayerController>(NewController);
 	const bool bNewIsLocalPlayer = NewPC && NewPC->IsLocalController();
@@ -79,7 +79,7 @@ void UHeroInputComponent::OnOwnerControllerChanged(APawn* Pawn, AController* Old
 	}
 }
 
-void UHeroInputComponent::SetupInput(APlayerController* PC)
+void UWWHeroInputComponent::SetupInput(APlayerController* PC)
 {
 	ULocalPlayer* LocalPlayer = PC->GetLocalPlayer();
 	UEnhancedInputLocalPlayerSubsystem* Subsystem =
@@ -131,7 +131,7 @@ void UHeroInputComponent::SetupInput(APlayerController* PC)
 	}
 }
 
-void UHeroInputComponent::TeardownInput()
+void UWWHeroInputComponent::TeardownInput()
 {
 	if (!bInputActive)
 	{
@@ -166,7 +166,7 @@ void UHeroInputComponent::TeardownInput()
 	bInputActive = false;
 }
 
-bool UHeroInputComponent::IsMappingContextUsedByCurrentPawn() const
+bool UWWHeroInputComponent::IsMappingContextUsedByCurrentPawn() const
 {
 	const APlayerController* PC = BoundController.Get();
 	const APawn* CurrentPawn = PC ? PC->GetPawn() : nullptr;
@@ -175,11 +175,11 @@ bool UHeroInputComponent::IsMappingContextUsedByCurrentPawn() const
 		return false;
 	}
 
-	const UHeroInputComponent* Other = CurrentPawn->FindComponentByClass<UHeroInputComponent>();
+	const UWWHeroInputComponent* Other = CurrentPawn->FindComponentByClass<UWWHeroInputComponent>();
 	return Other && Other->IsInputActive() && Other->GetMappingContext() == defaultMappingContext;
 }
 
-void UHeroInputComponent::OnMoveForward(const FInputActionValue& Value)
+void UWWHeroInputComponent::OnMoveForward(const FInputActionValue& Value)
 {
 	if (ACharacter* Character = GetOwner<ACharacter>())
 	{
@@ -188,7 +188,7 @@ void UHeroInputComponent::OnMoveForward(const FInputActionValue& Value)
 	}
 }
 
-void UHeroInputComponent::OnMoveRight(const FInputActionValue& Value)
+void UWWHeroInputComponent::OnMoveRight(const FInputActionValue& Value)
 {
 	if (ACharacter* Character = GetOwner<ACharacter>())
 	{
@@ -197,7 +197,7 @@ void UHeroInputComponent::OnMoveRight(const FInputActionValue& Value)
 	}
 }
 
-void UHeroInputComponent::OnLook(const FInputActionValue& Value)
+void UWWHeroInputComponent::OnLook(const FInputActionValue& Value)
 {
 	if (APawn* OwnerPawn = GetOwner<APawn>())
 	{
@@ -207,7 +207,7 @@ void UHeroInputComponent::OnLook(const FInputActionValue& Value)
 	}
 }
 
-void UHeroInputComponent::OnJumpStarted(const FInputActionValue& Value)
+void UWWHeroInputComponent::OnJumpStarted(const FInputActionValue& Value)
 {
 	if (ACharacter* Character = GetOwner<ACharacter>())
 	{
@@ -215,7 +215,7 @@ void UHeroInputComponent::OnJumpStarted(const FInputActionValue& Value)
 	}
 }
 
-void UHeroInputComponent::OnJumpCompleted(const FInputActionValue& Value)
+void UWWHeroInputComponent::OnJumpCompleted(const FInputActionValue& Value)
 {
 	if (ACharacter* Character = GetOwner<ACharacter>())
 	{

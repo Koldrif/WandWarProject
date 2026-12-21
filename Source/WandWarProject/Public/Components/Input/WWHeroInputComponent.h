@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "HeroInputComponent.generated.h"
+#include "WWHeroInputComponent.generated.h"
 
 class UInputAction;
 class UInputMappingContext;
@@ -15,12 +15,12 @@ struct FInputActionValue;
 
 /** Локальный ввод для ACharacter. Привязки следуют за контроллером игрока. */
 UCLASS(Blueprintable, ClassGroup = (Input), meta = (BlueprintSpawnableComponent))
-class WANDWARPROJECT_API UHeroInputComponent : public UActorComponent
+class WANDWARPROJECT_API UWWHeroInputComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:
-	UHeroInputComponent();
+	UWWHeroInputComponent();
 
 	bool IsInputActive() const { return bInputActive; }
 	const UInputMappingContext* GetMappingContext() const { return defaultMappingContext; }
