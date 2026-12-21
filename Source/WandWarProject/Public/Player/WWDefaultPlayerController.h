@@ -4,13 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
-#include "DefaultPlayerController.generated.h"
+#include "WWDefaultPlayerController.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class WANDWARPROJECT_API ADefaultPlayerController : public APlayerController
+class WANDWARPROJECT_API AWWDefaultPlayerController : public APlayerController
 {
 	GENERATED_BODY()
 	
