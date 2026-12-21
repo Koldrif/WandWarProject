@@ -10,6 +10,8 @@
 UWWWandEquipmentComponent::UWWWandEquipmentComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
+	SetIsReplicated(true);
+	
 }
 
 void UWWWandEquipmentComponent::InitializeWithASC(UAbilitySystemComponent* ASC, USkeletalMeshComponent* InPawnMesh)
