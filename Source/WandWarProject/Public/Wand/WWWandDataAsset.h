@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Abilities/GameplayAbility.h"
 #include "Engine/DataAsset.h"
+#include "GAS/Abilities/WWAbilityDataAsset.h"
 #include "WWWandDataAsset.generated.h"
 
 
@@ -31,7 +32,7 @@ public:
 	TObjectPtr<UTexture2D> Icon;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="GAS")
-	TArray<TSubclassOf<UGameplayAbility>> Abilities;
+	TArray<TObjectPtr<UWWAbilityDataAsset>> Abilities;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="GAS")
 	TArray<TSubclassOf<UGameplayEffect>> Effect;
