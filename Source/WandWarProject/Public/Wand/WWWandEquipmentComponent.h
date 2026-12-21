@@ -22,14 +22,19 @@ public:
 	// Sets default values for this component's properties
 	UWWWandEquipmentComponent();
 	
+	UFUNCTION(BlueprintCallable)
 	void InitializeWithASC(UAbilitySystemComponent* ASC, USkeletalMeshComponent* PawnMesh);
 
+	UFUNCTION(BlueprintCallable)
 	bool EquipWand(UWWWandDataAsset* WandData);
+	UFUNCTION(BlueprintCallable)
 	void UnequipWand();
 	
+	UFUNCTION(BlueprintCallable)
 	AWWWand* GetEquippedWand();
 protected:
-	
+	UPROPERTY(EditDefaultsOnly, Category="Equipment")
+	FName GripSocketName = "HandGrip_R";
 
 	
 private:

@@ -22,10 +22,8 @@ bool UWWWandEquipmentComponent::EquipWand(UWWWandDataAsset* WandData)
 {
 	if (!IsValid(WandData) || !GetWorld() || !IsValid(PawnMesh) || !GetOwner()->HasAuthority())
 		return false;
-
-	const FName SocketName = "WandSocket";
-
-	const FTransform SpawnTransform = PawnMesh->GetSocketTransform(SocketName, RTS_World);
+	
+	const FTransform SpawnTransform = PawnMesh->GetSocketTransform(GripSocketName, RTS_World);
 
 	auto Wand = WandData->SpawnWand(this, SpawnTransform);
 
@@ -37,19 +35,22 @@ bool UWWWandEquipmentComponent::EquipWand(UWWWandDataAsset* WandData)
 	Wand->SetActorEnableCollision(false);
 
 	const bool bAttached = Wand->AttachToComponent(PawnMesh, FAttachmentTransformRules::SnapToTargetIncludingScale,
-	                                               SocketName);
+	                                               GripSocketName);
 	
 	if (!bAttached)
 	{
 		Wand->Destroy();
 		return false;
 	}
+	EquippedWand = Wand;
 	
 	return true;
 }
 
 void UWWWandEquipmentComponent::UnequipWand()
 {
+	EquippedWand->Destroy();
+	EquippedWand = nullptr;
 }
 
 AWWWand* UWWWandEquipmentComponent::GetEquippedWand()
