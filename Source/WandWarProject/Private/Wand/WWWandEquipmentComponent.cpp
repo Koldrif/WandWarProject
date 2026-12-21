@@ -3,6 +3,7 @@
 
 #include "Wand/WWWandEquipmentComponent.h"
 #include "AbilitySystemComponent.h"
+#include "Net/UnrealNetwork.h"
 #include "Wand/WWWand.h"
 #include "Wand/WWWandDataAsset.h"
 
@@ -10,7 +11,7 @@
 UWWWandEquipmentComponent::UWWWandEquipmentComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
-	SetIsReplicated(true);
+	SetIsReplicatedByDefault(true);
 	
 }
 
@@ -58,4 +59,11 @@ void UWWWandEquipmentComponent::UnequipWand()
 AWWWand* UWWWandEquipmentComponent::GetEquippedWand()
 {
 	return EquippedWand;
+}
+
+void UWWWandEquipmentComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	
+	DOREPLIFETIME(ThisClass, EquippedWand);
 }

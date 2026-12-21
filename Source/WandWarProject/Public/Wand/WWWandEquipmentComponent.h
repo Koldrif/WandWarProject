@@ -27,23 +27,28 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	bool EquipWand(UWWWandDataAsset* WandData);
+	
 	UFUNCTION(BlueprintCallable)
 	void UnequipWand();
 	
 	UFUNCTION(BlueprintCallable)
 	AWWWand* GetEquippedWand();
+	
+	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
+	
 protected:
+	
 	UPROPERTY(EditDefaultsOnly, Category="Equipment")
 	FName GripSocketName = "HandGrip_R";
-
 	
 private:
+	
 	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
 	
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USkeletalMeshComponent> PawnMesh;
 	
-	UPROPERTY(VisibleAnywhere)
+	UPROPERTY(VisibleAnywhere, Replicated)
 	TObjectPtr<AWWWand> EquippedWand;
 	
 	TArray<FGameplayAbilitySpecHandle> GrantedAbilityHandles;
