@@ -10,7 +10,7 @@
 
 UWWWandEquipmentComponent::UWWWandEquipmentComponent()
 {
-	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bCanEverTick = false;
 	SetIsReplicatedByDefault(true);
 	
 }
@@ -23,6 +23,11 @@ void UWWWandEquipmentComponent::InitializeWithASC(UAbilitySystemComponent* ASC, 
 
 bool UWWWandEquipmentComponent::EquipWand(UWWWandDataAsset* WandData)
 {
+	if (!GetOwner()->HasAuthority())
+	{
+		return false;
+	}
+	
 	if (!IsValid(WandData) || !GetWorld() || !IsValid(PawnMesh) || !GetOwner()->HasAuthority())
 		return false;
 	
@@ -45,6 +50,8 @@ bool UWWWandEquipmentComponent::EquipWand(UWWWandDataAsset* WandData)
 		Wand->Destroy();
 		return false;
 	}
+	
+	UnequipWand();
 	EquippedWand = Wand;
 	
 	return true;
@@ -52,6 +59,10 @@ bool UWWWandEquipmentComponent::EquipWand(UWWWandDataAsset* WandData)
 
 void UWWWandEquipmentComponent::UnequipWand()
 {
+	if (!GetOwner()->HasAuthority() || !IsValid(EquippedWand))
+	{
+		return;
+	}
 	EquippedWand->Destroy();
 	EquippedWand = nullptr;
 }
