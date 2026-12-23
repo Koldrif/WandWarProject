@@ -15,15 +15,18 @@ class WANDWARPROJECT_API AWWWand : public AActor
 
 public:
 	AWWWand();
-	
+
+	void UpdateMeshFromDataAsset();
 	void Initialize(UWWWandDataAsset* InWandData);
 	
 	UWWWandDataAsset* GetWandData();
+	
+	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Data")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Data", Replicated)
 	TObjectPtr<UWWWandDataAsset> WandData;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	UStaticMeshComponent* Mesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UStaticMeshComponent> Mesh;
 };

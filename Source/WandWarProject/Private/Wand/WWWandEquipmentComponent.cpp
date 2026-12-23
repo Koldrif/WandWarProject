@@ -3,13 +3,16 @@
 
 #include "Wand/WWWandEquipmentComponent.h"
 #include "AbilitySystemComponent.h"
+#include "Net/UnrealNetwork.h"
 #include "Wand/WWWand.h"
 #include "Wand/WWWandDataAsset.h"
 
 
 UWWWandEquipmentComponent::UWWWandEquipmentComponent()
 {
-	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bCanEverTick = false;
+	SetIsReplicatedByDefault(true);
+	
 }
 
 void UWWWandEquipmentComponent::InitializeWithASC(UAbilitySystemComponent* ASC, USkeletalMeshComponent* InPawnMesh)
@@ -20,6 +23,11 @@ void UWWWandEquipmentComponent::InitializeWithASC(UAbilitySystemComponent* ASC, 
 
 bool UWWWandEquipmentComponent::EquipWand(UWWWandDataAsset* WandData)
 {
+	if (!GetOwner()->HasAuthority())
+	{
+		return false;
+	}
+	
 	if (!IsValid(WandData) || !GetWorld() || !IsValid(PawnMesh) || !GetOwner()->HasAuthority())
 		return false;
 	
@@ -42,6 +50,8 @@ bool UWWWandEquipmentComponent::EquipWand(UWWWandDataAsset* WandData)
 		Wand->Destroy();
 		return false;
 	}
+	
+	UnequipWand();
 	EquippedWand = Wand;
 	
 	return true;
@@ -49,6 +59,10 @@ bool UWWWandEquipmentComponent::EquipWand(UWWWandDataAsset* WandData)
 
 void UWWWandEquipmentComponent::UnequipWand()
 {
+	if (!GetOwner()->HasAuthority() || !IsValid(EquippedWand))
+	{
+		return;
+	}
 	EquippedWand->Destroy();
 	EquippedWand = nullptr;
 }
@@ -56,4 +70,11 @@ void UWWWandEquipmentComponent::UnequipWand()
 AWWWand* UWWWandEquipmentComponent::GetEquippedWand()
 {
 	return EquippedWand;
+}
+
+void UWWWandEquipmentComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	
+	DOREPLIFETIME(ThisClass, EquippedWand);
 }
